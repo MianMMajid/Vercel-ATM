@@ -1,64 +1,36 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { LiveFeed } from "@/components/LiveFeed";
 import { TrendMeter } from "@/components/TrendMeter";
-import { AgentPortal } from "@/components/AgentPortal";
-import { rankTweets, calculateTrendScore } from "@/rules/trend-rules";
-import type { Tweet, TrendSignal } from "@/lib/types";
+import { useLiveFeed } from "@/lib/use-live-feed";
 
 export default function Dashboard() {
-  const [tweets, setTweets] = useState<Tweet[]>([]);
-  const [signals, setSignals] = useState<TrendSignal[]>([]);
-  const [isConnected, setIsConnected] = useState(false);
-  const [tick, setTick] = useState(0);
-  const esRef = useRef<EventSource | null>(null);
-
-  useEffect(() => {
-    const connect = () => {
-      const es = new EventSource("/api/live");
-      esRef.current = es;
-      es.onopen = () => setIsConnected(true);
-      es.onmessage = (e) => {
-        try {
-          const data = JSON.parse(e.data);
-          const scored: Tweet[] = (data.tweets ?? []).map((t: Tweet) => ({
-            ...t,
-            trend_score: calculateTrendScore(t),
-          }));
-          setTweets(rankTweets(scored));
-          setSignals(data.signals ?? []);
-          if (data.tick) setTick(data.tick);
-        } catch { /* malformed frame */ }
-      };
-      es.onerror = () => {
-        setIsConnected(false);
-        es.close();
-        setTimeout(connect, 5_000);
-      };
-    };
-    connect();
-    return () => { esRef.current?.close(); };
-  }, []);
+  const { tweets, signals, isConnected, tick } = useLiveFeed();
 
   return (
     <div className="min-h-screen bg-[#000] flex flex-col">
-      {/* ── Vercel-style header ─────────────────────────────────────────── */}
+
+      {/* ── Header ──────────────────────────────────────────────────────── */}
       <header className="sticky top-0 z-50 w-full border-b border-[rgba(255,255,255,0.08)] bg-[rgba(0,0,0,0.8)] backdrop-blur-md">
         <div className="mx-auto max-w-[1200px] px-6 h-14 flex items-center justify-between">
-          {/* Logo */}
-          <div className="flex items-center gap-3">
-            <svg className="h-5 w-5 text-white" viewBox="0 0 76 65" fill="currentColor">
+          {/* Logo + nav */}
+          <div className="flex items-center gap-1">
+            <svg className="h-4 w-4 text-white mr-2" viewBox="0 0 76 65" fill="currentColor">
               <path d="M37.5274 0L75.0548 65H0L37.5274 0Z" />
             </svg>
-            <span className="text-sm font-medium text-white tracking-tight">TrendForge</span>
-            <span className="hidden sm:block text-[rgba(255,255,255,0.2)] select-none">│</span>
-            <span className="hidden sm:block text-xs text-[#888]">AI Dashboard</span>
+            <span className="text-sm text-white px-2 py-1">Dashboard</span>
+            <span className="text-[#333]">/</span>
+            <Link
+              href="/agent"
+              className="text-sm text-[#555] hover:text-[#888] transition-colors px-2 py-1 rounded hover:bg-[rgba(255,255,255,0.04)]"
+            >
+              Agent Portal
+            </Link>
           </div>
 
-          {/* Right side */}
+          {/* Right */}
           <div className="flex items-center gap-4">
-            {/* Pipeline badges */}
             <div className="hidden md:flex items-center gap-2 text-xs">
               <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.04)] text-[#888]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#0070f3]" />
@@ -74,11 +46,11 @@ export default function Dashboard() {
                 Vercel AI Gateway
               </span>
             </div>
-
-            {/* Live indicator */}
             <div className="flex items-center gap-1.5">
               <span className={`h-1.5 w-1.5 rounded-full ${isConnected ? "bg-[#50e3c2] shadow-[0_0_6px_#50e3c2]" : "bg-[#888]"}`} />
-              <span className="text-xs text-[#888]">{isConnected ? `Live · ${tick > 0 ? `tick ${tick}` : "connected"}` : "Connecting…"}</span>
+              <span className="text-xs text-[#888]">
+                {isConnected ? `Live · ${tick > 0 ? `tick ${tick}` : "connected"}` : "Connecting…"}
+              </span>
             </div>
           </div>
         </div>
@@ -86,14 +58,44 @@ export default function Dashboard() {
 
       {/* ── Main grid ───────────────────────────────────────────────────── */}
       <main className="flex-1 mx-auto w-full max-w-[1200px] px-6 py-6">
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_420px] gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6">
+
           {/* Left: Live Feed */}
           <LiveFeed tweets={tweets} isConnected={isConnected} tick={tick} />
 
-          {/* Right: Trend Meter + Agent Portal */}
+          {/* Right: Trend meter + Agent CTA */}
           <div className="flex flex-col gap-4">
             <TrendMeter signals={signals} />
-            <AgentPortal tweets={tweets} />
+
+            {/* Agent Portal CTA */}
+            <Link
+              href="/agent"
+              className="group rounded-lg border border-[rgba(255,255,255,0.08)] bg-[#111] hover:bg-[#161616] hover:border-[rgba(255,255,255,0.14)] transition-all p-5 flex flex-col gap-3"
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="h-7 w-7 rounded-md bg-[rgba(0,112,243,0.1)] border border-[rgba(0,112,243,0.2)] flex items-center justify-center">
+                    <svg className="h-3.5 w-3.5 text-[#0070f3]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+                    </svg>
+                  </div>
+                  <span className="text-sm font-medium text-white">Agent Portal</span>
+                </div>
+                <svg className="h-4 w-4 text-[#555] group-hover:text-[#888] group-hover:translate-x-0.5 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                </svg>
+              </div>
+
+              <p className="text-xs text-[#555] leading-relaxed">
+                Ask anything about the live feed — viral strategy, what to build, trend predictions, monetization.
+              </p>
+
+              <div className="flex items-center gap-1.5 text-[10px]">
+                <span className="px-1.5 py-0.5 rounded border border-[rgba(0,112,243,0.2)] bg-[rgba(0,112,243,0.06)] text-[#0070f3]">OpenAI Advisor</span>
+                <span className="text-[#333]">→</span>
+                <span className="px-1.5 py-0.5 rounded border border-[rgba(255,107,0,0.2)] bg-[rgba(255,107,0,0.06)] text-[#ff6b00]">Anthropic Executor</span>
+              </div>
+            </Link>
           </div>
         </div>
       </main>
