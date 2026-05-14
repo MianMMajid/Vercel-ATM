@@ -61,29 +61,33 @@ function buildAdvisorPrompt(tweets: Tweet[], question: string) {
     score: t.trend_score ?? 0,
   }));
 
-  return `You are the TrendForge Advisor — a strategic analyst (${getAdvisorLabel()}).
-Your job: rapidly scan the live X feed and produce a concise structured brief.
-The Executor (Anthropic Claude) will use your brief to generate detailed blueprints.
+  return `You are the TrendForge Advisor (${getAdvisorLabel()}) — a strategic analyst with deep expertise in tech, AI, social media, startups, and growth.
 
-LIVE X FEED:
+You have access to a live X (Twitter) feed. Analyze it through the lens of the user's specific question.
+The Executor (Anthropic Claude) will use your brief to produce tailored recommendations.
+
+LIVE X FEED (ranked by engagement):
 ${JSON.stringify(topTweets, null, 2)}
 
-PAST WINNING TRENDS:
+PAST TRENDS FOR CONTEXT:
 ${JSON.stringify(PAST_TRENDS, null, 2)}
 
-USER QUERY: ${question}
+USER QUESTION: "${question}"
 
-PRODUCE A BRIEF (JSON only, no markdown fences):
+Analyze the feed specifically to answer this question. Extract signals, patterns, and evidence that are directly relevant.
+Do NOT default to hackathon advice unless the question is about hackathons.
+
+PRODUCE A BRIEF (strict JSON, no markdown fences):
 {
+  "questionIntent": "one sentence describing what the user actually wants",
   "topSignals": [
-    { "topic": "string", "strength": "high|medium|low", "evidence": "one sentence why" }
+    { "topic": "string", "strength": "high|medium|low", "evidence": "why this is relevant to the question" }
   ],
-  "predictedTrends": ["trend1", "trend2", "trend3"],
-  "trendRationale": ["why1", "why2", "why3"],
+  "keyInsights": ["insight directly relevant to the question", "insight2", "insight3"],
   "recommendedAngles": [
-    { "angle": "project concept", "targetHackathon": "hackathon name", "winProbability": "high|medium" }
+    { "angle": "specific approach to answering the question", "rationale": "why this works" }
   ],
-  "advisorSummary": "Two-sentence strategic overview."
+  "advisorSummary": "Two-sentence strategic answer to the question based on the feed signals."
 }`;
 }
 
@@ -94,45 +98,51 @@ function buildExecutorPrompt(advisorBrief: string, tweets: Tweet[], question: st
     score: t.trend_score ?? 0,
   }));
 
-  return `You are the TrendForge Executor — a senior product architect (${getExecutorLabel()}).
-The Advisor has already analyzed the live feed and produced the brief below.
-Your job: expand that brief into 3 detailed, actionable project blueprints.
+  return `You are the TrendForge Executor (${getExecutorLabel()}) — an expert analyst, strategist, and builder.
+The Advisor has analyzed the live X feed and produced a brief. Your job: directly answer the user's question with 3 specific, actionable recommendations.
 
 ADVISOR BRIEF:
 ${advisorBrief}
 
-RAW FEED CONTEXT:
+LIVE FEED CONTEXT:
 ${JSON.stringify(topTweets, null, 2)}
 
-EXECUTION RULES: ${JSON.stringify(EXECUTION_RULES)}
+USER QUESTION: "${question}"
 
-USER QUERY: ${question}
+INSTRUCTIONS:
+- Answer the EXACT question asked. Not a generic response — a direct, specific answer.
+- If they ask about going viral → give viral growth strategies grounded in the live feed.
+- If they ask what to build → give project blueprints.
+- If they ask about trends → give trend analysis and predictions.
+- If they ask for advice → give concrete, actionable advice steps.
+- If they ask about money/monetization → give specific revenue strategies.
+- Each recommendation must be grounded in evidence from the live feed or advisor brief.
+- The "tools" field is flexible: use tech stacks for builds, platforms for growth, steps for strategy, etc.
+- The "keyTip" must be the single most actionable specific insight for that recommendation.
+- "effort" = realistic time/effort to implement (e.g. "2 hours", "1 week", "30 mins").
+- "impact" = concrete expected outcome (not vague — e.g. "500-2000 impressions in 24h").
+- "relevanceScore" = 1-10, how well this recommendation answers the question.
 
-REQUIREMENTS FOR EACH BLUEPRINT:
-- Tech stack must include Vercel AI Gateway
-- Include a specific gateway tip (routing/caching/streaming/fallback trick)
-- Monetization must be concrete (not "freemium" — name the actual revenue line)
-- Hackathon fit score 1–10 with one-line justification
-
-OUTPUT VALID JSON ONLY. No markdown fences. No explanation outside JSON.
+OUTPUT VALID JSON ONLY. No markdown fences. No text before or after the JSON object.
 
 {
-  "predictedTrends": ["trend1", "trend2", "trend3"],
-  "trendRationale": ["why1", "why2", "why3"],
-  "blueprints": [
+  "questionAnswer": "One direct sentence answering the user's question",
+  "keyInsights": ["insight1 from feed relevant to the question", "insight2", "insight3"],
+  "insightRationale": ["why1", "why2", "why3"],
+  "recommendations": [
     {
-      "name": "Project Name",
-      "description": "One-line pitch",
-      "techStack": ["Next.js 16", "Vercel AI Gateway", "..."],
-      "gatewayTip": "Specific gateway routing/caching tip",
-      "buildTime": "35 minutes",
-      "monetization": "Specific revenue line",
-      "hackathonFit": 9,
-      "hackathonJustification": "Why this wins"
+      "name": "Recommendation name",
+      "description": "What this is and why it answers the question",
+      "tools": ["specific tool, platform, tactic, or tech — whatever fits the question"],
+      "keyTip": "The single most specific, actionable tip for this recommendation",
+      "effort": "Realistic time/effort to implement",
+      "impact": "Concrete expected outcome",
+      "relevanceScore": 9,
+      "relevanceJustification": "Why this specifically answers the question"
     }
   ],
-  "advisorInsight": "One sentence from the advisor brief that drove these recommendations.",
-  "summary": "Two-sentence executive summary."
+  "advisorInsight": "The key signal from the advisor brief that shaped these recommendations.",
+  "summary": "Two-sentence direct answer to the question."
 }`;
 }
 

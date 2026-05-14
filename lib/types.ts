@@ -20,21 +20,22 @@ export interface TrendSignal {
   tweetCount: number;
 }
 
-export interface AgentBlueprint {
+export interface AgentRecommendation {
   name: string;
   description: string;
-  techStack: string[];
-  gatewayTip: string;
-  buildTime: string;
-  hackathonFit: number;
-  hackathonJustification?: string;
-  monetization: string;
+  tools: string[];
+  keyTip: string;
+  effort: string;
+  impact: string;
+  relevanceScore: number;
+  relevanceJustification?: string;
 }
 
 export interface AgentResponse {
-  predictedTrends: string[];
-  trendRationale?: string[];
-  blueprints: AgentBlueprint[];
+  questionAnswer?: string;
+  keyInsights: string[];
+  insightRationale?: string[];
+  recommendations: AgentRecommendation[];
   advisorInsight?: string;
   summary: string;
 }
