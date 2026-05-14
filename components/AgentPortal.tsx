@@ -47,10 +47,20 @@ export function AgentPortal({ tweets }: AgentPortalProps) {
       <CardHeader className="pb-3">
         <CardTitle className="text-white text-base flex items-center gap-2">
           <span className="text-violet-400">⬡</span> Agent Portal
+        </CardTitle>
+        <div className="flex items-center gap-2 mt-1">
+          <Badge className="bg-blue-500/20 text-blue-400 border-blue-500/30 text-[10px]">
+            Advisor · OpenAI
+          </Badge>
+          <span className="text-zinc-600 text-xs">→</span>
+          <Badge className="bg-orange-500/20 text-orange-400 border-orange-500/30 text-[10px]">
+            Executor · Anthropic
+          </Badge>
+          <span className="text-zinc-600 text-xs">via</span>
           <Badge className="bg-violet-500/20 text-violet-400 border-violet-500/30 text-[10px]">
             Vercel AI Gateway
           </Badge>
-        </CardTitle>
+        </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {/* Input */}
@@ -76,16 +86,32 @@ export function AgentPortal({ tweets }: AgentPortalProps) {
                 <span className="h-1.5 w-1.5 bg-white rounded-full animate-bounce [animation-delay:300ms]" />
               </span>
             ) : (
-              "Ask Agent"
+              "Run Agent"
             )}
           </Button>
         </div>
 
-        {/* Streaming raw output while loading */}
-        {isLoading && completion && (
-          <div className="bg-zinc-800 rounded-md p-3 text-xs text-zinc-400 font-mono max-h-40 overflow-y-auto">
-            {completion}
-            <span className="animate-pulse">▋</span>
+        {/* Pipeline status while loading */}
+        {isLoading && (
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-2 text-xs">
+              <span className={`h-1.5 w-1.5 rounded-full ${completion ? "bg-blue-400" : "bg-blue-400 animate-pulse"}`} />
+              <span className={completion ? "text-blue-400" : "text-blue-400 animate-pulse"}>
+                {completion ? "✓ Advisor (OpenAI) brief ready" : "Advisor (OpenAI) analyzing feed…"}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 text-xs">
+              <span className={`h-1.5 w-1.5 rounded-full ${completion ? "bg-orange-400 animate-pulse" : "bg-zinc-600"}`} />
+              <span className={completion ? "text-orange-400" : "text-zinc-600"}>
+                {completion ? "Executor (Anthropic) generating blueprints…" : "Executor (Anthropic) waiting…"}
+              </span>
+            </div>
+            {completion && (
+              <div className="bg-zinc-800 rounded-md p-3 text-xs text-zinc-400 font-mono max-h-32 overflow-y-auto">
+                {completion}
+                <span className="animate-pulse">▋</span>
+              </div>
+            )}
           </div>
         )}
 
@@ -100,8 +126,16 @@ export function AgentPortal({ tweets }: AgentPortalProps) {
         {/* Parsed results */}
         {parsed && !isLoading && (
           <div className="flex flex-col gap-4">
-            {/* Summary */}
-            <p className="text-sm text-zinc-300 border-l-2 border-violet-500 pl-3">
+            {/* Advisor insight callout */}
+            {parsed.advisorInsight && (
+              <div className="flex items-start gap-2 bg-blue-500/10 border border-blue-500/20 rounded-md p-3">
+                <span className="text-blue-400 text-xs font-medium shrink-0">OpenAI Advisor</span>
+                <p className="text-xs text-blue-300">{parsed.advisorInsight}</p>
+              </div>
+            )}
+
+            {/* Executor summary */}
+            <p className="text-sm text-zinc-300 border-l-2 border-orange-500 pl-3">
               {parsed.summary}
             </p>
 

@@ -26,12 +26,15 @@ export interface AgentBlueprint {
   techStack: string[];
   gatewayTip: string;
   buildTime: string;
-  hackathonFit: string;
+  hackathonFit: number;
+  hackathonJustification?: string;
   monetization: string;
 }
 
 export interface AgentResponse {
   predictedTrends: string[];
+  trendRationale?: string[];
   blueprints: AgentBlueprint[];
+  advisorInsight?: string;
   summary: string;
 }
