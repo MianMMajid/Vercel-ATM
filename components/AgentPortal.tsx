@@ -1,9 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { useState } from "react";
 import { useCompletion } from "@ai-sdk/react";
 import type { Tweet, AgentResponse } from "@/lib/types";
 
@@ -15,14 +12,12 @@ export function AgentPortal({ tweets }: AgentPortalProps) {
   const [question, setQuestion] = useState("");
   const [parsed, setParsed] = useState<AgentResponse | null>(null);
   const [parseError, setParseError] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
 
   const { complete, completion, isLoading } = useCompletion({
     api: "/api/agent",
     streamProtocol: "text",
     onFinish: (_prompt, completion) => {
       try {
-        // Strip any markdown code fences if model added them
         const json = completion.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
         setParsed(JSON.parse(json));
         setParseError(false);
@@ -37,172 +32,224 @@ export function AgentPortal({ tweets }: AgentPortalProps) {
     const q = question.trim() || "Analyze trends and recommend 3 project blueprints.";
     setParsed(null);
     setParseError(false);
-    complete("", {
-      body: { tweets, question: q },
-    });
+    complete("", { body: { tweets, question: q } });
   };
 
   return (
-    <Card className="bg-zinc-900 border-zinc-800">
-      <CardHeader className="pb-3">
-        <CardTitle className="text-white text-base flex items-center gap-2">
-          <span className="text-violet-400">⬡</span> Agent Portal
-        </CardTitle>
-        <div className="flex items-center gap-2 mt-1">
-          <Badge className="bg-blue-500/20 text-blue-400 border-blue-500/30 text-[10px]">
-            Advisor · OpenAI
-          </Badge>
-          <span className="text-zinc-600 text-xs">→</span>
-          <Badge className="bg-orange-500/20 text-orange-400 border-orange-500/30 text-[10px]">
-            Executor · Anthropic
-          </Badge>
-          <span className="text-zinc-600 text-xs">via</span>
-          <Badge className="bg-violet-500/20 text-violet-400 border-violet-500/30 text-[10px]">
-            Vercel AI Gateway
-          </Badge>
+    <section className="rounded-lg border border-[rgba(255,255,255,0.08)] bg-[#111] p-5 flex flex-col gap-4">
+      {/* Header */}
+      <div>
+        <div className="flex items-center justify-between mb-1">
+          <h2 className="text-sm font-medium text-white">Agent Portal</h2>
         </div>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        {/* Input */}
-        <div className="flex gap-2">
-          <input
-            ref={inputRef}
-            type="text"
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleAsk()}
-            placeholder="Ask the agent anything about trends…"
-            className="flex-1 bg-zinc-800 border border-zinc-700 rounded-md px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-violet-500 transition-colors"
-          />
-          <Button
-            onClick={handleAsk}
-            disabled={isLoading}
-            className="bg-violet-600 hover:bg-violet-500 text-white font-medium px-4"
-          >
-            {isLoading ? (
-              <span className="flex items-center gap-1.5">
-                <span className="h-1.5 w-1.5 bg-white rounded-full animate-bounce [animation-delay:0ms]" />
-                <span className="h-1.5 w-1.5 bg-white rounded-full animate-bounce [animation-delay:150ms]" />
-                <span className="h-1.5 w-1.5 bg-white rounded-full animate-bounce [animation-delay:300ms]" />
-              </span>
-            ) : (
-              "Run Agent"
-            )}
-          </Button>
+        {/* Pipeline */}
+        <div className="flex items-center gap-1.5 text-[10px]">
+          <span className="flex items-center gap-1 px-1.5 py-0.5 rounded border border-[rgba(0,112,243,0.25)] bg-[rgba(0,112,243,0.06)] text-[#0070f3]">
+            <span className="h-1 w-1 rounded-full bg-[#0070f3]" />
+            OpenAI Advisor
+          </span>
+          <span className="text-[#333]">→</span>
+          <span className="flex items-center gap-1 px-1.5 py-0.5 rounded border border-[rgba(255,107,0,0.25)] bg-[rgba(255,107,0,0.06)] text-[#ff6b00]">
+            <span className="h-1 w-1 rounded-full bg-[#ff6b00]" />
+            Anthropic Executor
+          </span>
+          <span className="text-[#333]">·</span>
+          <span className="text-[#444]">Vercel AI Gateway</span>
         </div>
+      </div>
 
-        {/* Pipeline status while loading */}
-        {isLoading && (
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-2 text-xs">
-              <span className={`h-1.5 w-1.5 rounded-full ${completion ? "bg-blue-400" : "bg-blue-400 animate-pulse"}`} />
-              <span className={completion ? "text-blue-400" : "text-blue-400 animate-pulse"}>
-                {completion ? "✓ Advisor (OpenAI) brief ready" : "Advisor (OpenAI) analyzing feed…"}
-              </span>
-            </div>
-            <div className="flex items-center gap-2 text-xs">
-              <span className={`h-1.5 w-1.5 rounded-full ${completion ? "bg-orange-400 animate-pulse" : "bg-zinc-600"}`} />
-              <span className={completion ? "text-orange-400" : "text-zinc-600"}>
-                {completion ? "Executor (Anthropic) generating blueprints…" : "Executor (Anthropic) waiting…"}
-              </span>
-            </div>
-            {completion && (
-              <div className="bg-zinc-800 rounded-md p-3 text-xs text-zinc-400 font-mono max-h-32 overflow-y-auto">
-                {completion}
-                <span className="animate-pulse">▋</span>
-              </div>
-            )}
+      {/* Input */}
+      <div className="flex gap-2">
+        <input
+          type="text"
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && !isLoading && handleAsk()}
+          placeholder="Ask about trends, predict winners…"
+          disabled={isLoading}
+          className="flex-1 min-w-0 h-9 px-3 rounded-md border border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.04)] text-sm text-white placeholder:text-[#555] focus:outline-none focus:border-[rgba(0,112,243,0.5)] focus:bg-[rgba(0,112,243,0.04)] transition-all disabled:opacity-50"
+        />
+        <button
+          onClick={handleAsk}
+          disabled={isLoading}
+          className="h-9 px-4 rounded-md bg-white text-black text-sm font-medium hover:bg-[rgba(255,255,255,0.9)] disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-2 flex-shrink-0"
+        >
+          {isLoading ? (
+            <>
+              <div className="h-3 w-3 border-2 border-black/20 border-t-black rounded-full animate-spin" />
+              <span>Running</span>
+            </>
+          ) : (
+            "Run Agent"
+          )}
+        </button>
+      </div>
+
+      {/* Pipeline status while loading */}
+      {isLoading && (
+        <div className="rounded-md border border-[rgba(255,255,255,0.06)] bg-[rgba(255,255,255,0.02)] p-3 flex flex-col gap-2">
+          {/* Advisor step */}
+          <div className="flex items-center gap-2">
+            <div className={`h-1.5 w-1.5 rounded-full flex-shrink-0 ${completion ? "bg-[#50e3c2]" : "bg-[#0070f3] animate-pulse"}`} />
+            <span className="text-xs text-[#888]">
+              {completion
+                ? <span className="text-[#50e3c2]">Advisor (OpenAI) brief ready</span>
+                : <span className="text-[#0070f3]">Advisor (OpenAI) analyzing live feed…</span>
+              }
+            </span>
           </div>
-        )}
-
-        {/* Parse error */}
-        {parseError && !isLoading && (
-          <div className="text-red-400 text-sm bg-red-500/10 rounded-md p-3">
-            Agent returned unexpected format. Raw output:
-            <pre className="mt-2 text-xs overflow-x-auto">{completion}</pre>
+          {/* Executor step */}
+          <div className="flex items-center gap-2">
+            <div className={`h-1.5 w-1.5 rounded-full flex-shrink-0 ${completion ? "bg-[#ff6b00] animate-pulse" : "bg-[#333]"}`} />
+            <span className="text-xs text-[#888]">
+              {completion
+                ? <span className="text-[#ff6b00]">Executor (Anthropic) streaming blueprints…</span>
+                : <span className="text-[#555]">Executor (Anthropic) waiting…</span>
+              }
+            </span>
           </div>
-        )}
-
-        {/* Parsed results */}
-        {parsed && !isLoading && (
-          <div className="flex flex-col gap-4">
-            {/* Advisor insight callout */}
-            {parsed.advisorInsight && (
-              <div className="flex items-start gap-2 bg-blue-500/10 border border-blue-500/20 rounded-md p-3">
-                <span className="text-blue-400 text-xs font-medium shrink-0">OpenAI Advisor</span>
-                <p className="text-xs text-blue-300">{parsed.advisorInsight}</p>
-              </div>
-            )}
-
-            {/* Executor summary */}
-            <p className="text-sm text-zinc-300 border-l-2 border-orange-500 pl-3">
-              {parsed.summary}
-            </p>
-
-            {/* Predicted Trends */}
-            <div>
-              <p className="text-xs text-zinc-500 uppercase tracking-wider mb-2">
-                Predicted to trend (48h)
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {parsed.predictedTrends.map((t) => (
-                  <Badge
-                    key={t}
-                    className="bg-blue-500/20 text-blue-400 border-blue-500/30"
-                  >
-                    ↑ {t}
-                  </Badge>
-                ))}
-              </div>
+          {/* Stream preview */}
+          {completion && (
+            <div className="mt-1 font-mono text-[10px] text-[#555] max-h-24 overflow-y-auto break-all leading-relaxed">
+              {completion.slice(-300)}
+              <span className="animate-pulse text-[#0070f3]">▋</span>
             </div>
+          )}
+        </div>
+      )}
 
-            {/* Blueprints */}
-            <div className="flex flex-col gap-3">
-              <p className="text-xs text-zinc-500 uppercase tracking-wider">
-                Project Blueprints
-              </p>
-              {parsed.blueprints.map((bp, i) => (
-                <div
-                  key={i}
-                  className="bg-zinc-800 rounded-lg p-4 border border-zinc-700 flex flex-col gap-2"
+      {/* Parse error */}
+      {parseError && !isLoading && (
+        <div className="rounded-md border border-[rgba(255,0,128,0.2)] bg-[rgba(255,0,128,0.06)] p-3">
+          <p className="text-xs text-[#ff0080] mb-2">Unexpected response format</p>
+          <pre className="text-[10px] text-[#888] overflow-x-auto max-h-32">{completion}</pre>
+        </div>
+      )}
+
+      {/* Results */}
+      {parsed && !isLoading && (
+        <div className="flex flex-col gap-4">
+
+          {/* Advisor callout */}
+          {parsed.advisorInsight && (
+            <div className="rounded-md border border-[rgba(0,112,243,0.2)] bg-[rgba(0,112,243,0.06)] px-3 py-2.5">
+              <p className="text-[10px] text-[#0070f3] font-medium mb-1">OpenAI Advisor insight</p>
+              <p className="text-xs text-[rgba(255,255,255,0.7)] leading-relaxed">{parsed.advisorInsight}</p>
+            </div>
+          )}
+
+          {/* Executor summary */}
+          <div className="border-l-2 border-[#ff6b00] pl-3">
+            <p className="text-[10px] text-[#ff6b00] font-medium mb-1">Anthropic Executor summary</p>
+            <p className="text-sm text-[rgba(255,255,255,0.8)] leading-relaxed">{parsed.summary}</p>
+          </div>
+
+          {/* Predicted trends */}
+          <div>
+            <p className="text-[10px] font-medium text-[#555] uppercase tracking-wider mb-2">Predicted to trend (48h)</p>
+            <div className="flex flex-wrap gap-1.5">
+              {parsed.predictedTrends.map((t) => (
+                <span
+                  key={t}
+                  className="text-xs px-2 py-0.5 rounded-full border border-[rgba(80,227,194,0.25)] bg-[rgba(80,227,194,0.06)] text-[#50e3c2]"
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold text-white">{bp.name}</span>
-                    <Badge className="bg-green-500/20 text-green-400 border-green-500/30 text-[10px]">
-                      {bp.hackathonFit}/10 fit
-                    </Badge>
-                  </div>
-                  <p className="text-xs text-zinc-400">{bp.description}</p>
-                  <div className="flex flex-wrap gap-1">
-                    {bp.techStack.map((t) => (
-                      <span
-                        key={t}
-                        className="text-[10px] bg-zinc-700 text-zinc-300 px-1.5 py-0.5 rounded"
-                      >
-                        {t}
-                      </span>
-                    ))}
-                  </div>
-                  <div className="text-xs text-violet-400 bg-violet-500/10 rounded px-2 py-1">
-                    ⚡ Gateway tip: {bp.gatewayTip}
-                  </div>
-                  <div className="flex gap-4 text-xs text-zinc-500">
-                    <span>⏱ {bp.buildTime}</span>
-                    <span>💰 {bp.monetization}</span>
-                  </div>
-                </div>
+                  ↑ {t}
+                </span>
               ))}
             </div>
           </div>
-        )}
 
-        {/* Empty state */}
-        {!parsed && !isLoading && !parseError && (
-          <div className="text-center py-6 text-zinc-600 text-sm">
-            Ask the agent to analyze trends, predict winners, or generate blueprints.
+          {/* Divider */}
+          <div className="border-t border-[rgba(255,255,255,0.06)]" />
+
+          {/* Blueprints */}
+          <div>
+            <p className="text-[10px] font-medium text-[#555] uppercase tracking-wider mb-3">Project Blueprints</p>
+            <div className="flex flex-col gap-3">
+              {parsed.blueprints.map((bp, i) => (
+                <Blueprint key={i} bp={bp} index={i} />
+              ))}
+            </div>
           </div>
-        )}
-      </CardContent>
-    </Card>
+        </div>
+      )}
+
+      {/* Empty state */}
+      {!parsed && !isLoading && !parseError && (
+        <div className="text-center py-8">
+          <p className="text-xs text-[#444] mb-1">OpenAI analyzes → Anthropic generates</p>
+          <p className="text-xs text-[#333]">Ask about trends, predict winners, or request blueprints.</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Blueprint({ bp, index }: { bp: AgentResponse["blueprints"][0]; index: number }) {
+  const [open, setOpen] = useState(index === 0);
+
+  return (
+    <div className="rounded-md border border-[rgba(255,255,255,0.08)] bg-[#161616] overflow-hidden">
+      {/* Collapse toggle */}
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className="w-full flex items-center justify-between px-4 py-3 hover:bg-[rgba(255,255,255,0.03)] transition-colors text-left"
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="text-[10px] font-mono text-[#555] flex-shrink-0">0{index + 1}</span>
+          <span className="text-sm font-medium text-white truncate">{bp.name}</span>
+        </div>
+        <div className="flex items-center gap-2 flex-shrink-0 ml-2">
+          <span className="text-[10px] px-1.5 py-0.5 rounded border border-[rgba(80,227,194,0.25)] bg-[rgba(80,227,194,0.06)] text-[#50e3c2]">
+            {bp.hackathonFit}/10
+          </span>
+          <svg
+            className={`h-3.5 w-3.5 text-[#555] transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+            fill="none" stroke="currentColor" viewBox="0 0 24 24"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
+      </button>
+
+      {open && (
+        <div className="px-4 pb-4 flex flex-col gap-3 border-t border-[rgba(255,255,255,0.06)]">
+          <p className="text-xs text-[#888] pt-3 leading-relaxed">{bp.description}</p>
+
+          {/* Tech stack */}
+          <div className="flex flex-wrap gap-1">
+            {bp.techStack.map((t) => (
+              <span
+                key={t}
+                className={`text-[10px] px-1.5 py-0.5 rounded font-mono ${
+                  t.toLowerCase().includes("vercel")
+                    ? "border border-[rgba(0,112,243,0.3)] bg-[rgba(0,112,243,0.08)] text-[#0070f3]"
+                    : "border border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.04)] text-[#888]"
+                }`}
+              >
+                {t}
+              </span>
+            ))}
+          </div>
+
+          {/* Gateway tip */}
+          <div className="rounded border border-[rgba(0,112,243,0.2)] bg-[rgba(0,112,243,0.06)] px-3 py-2">
+            <p className="text-[10px] text-[#0070f3] font-medium mb-0.5">Gateway tip</p>
+            <p className="text-xs text-[rgba(255,255,255,0.6)]">{bp.gatewayTip}</p>
+          </div>
+
+          {/* Meta row */}
+          <div className="flex gap-4 text-xs text-[#555]">
+            <span>⏱ {bp.buildTime}</span>
+            <span className="text-[#444]">·</span>
+            <span>💰 {bp.monetization}</span>
+          </div>
+
+          {bp.hackathonJustification && (
+            <p className="text-[10px] text-[#555] italic">{bp.hackathonJustification}</p>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
